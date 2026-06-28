@@ -61,8 +61,8 @@ class ContactViewModel(
                 lastName = lastName,
                 email = email,
                 phoneNumber = phoneNumber,
+                displayOrder = currentSize
             )
-            newContact.displayOrder = currentSize
             repository.addContact(newContact)
             showSimpleMessage("Контакт добавлен")
         }

@@ -137,9 +137,9 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
                         firstName = firstName,
                         lastName = lastName,
                         email = email,
-                        phoneNumber = phoneNumber
+                        phoneNumber = phoneNumber,
+                        displayOrder = contact.displayOrder
                     )
-                    updateContact.displayOrder = contact.displayOrder
                     viewModel.updateContact(updateContact)
                 } else {
                     viewModel.createContact(firstName, lastName, email, phoneNumber)

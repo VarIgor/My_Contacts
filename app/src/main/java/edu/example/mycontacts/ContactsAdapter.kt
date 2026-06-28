@@ -68,9 +68,11 @@ class ContactsAdapter(
             }
         }
 
-        contacts.forEachIndexed { index, contact ->
-            contact.displayOrder = index
+        val updatedContacts = contacts.mapIndexed { index, contact ->
+            contact.copy(displayOrder = index)
         }
+        contacts.clear()
+        contacts.addAll(updatedContacts)
         notifyItemMoved(fromPosition, toPosition)
     }
 
