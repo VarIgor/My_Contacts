@@ -12,12 +12,14 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.room.Room
 import com.google.android.material.snackbar.Snackbar
+import edu.example.mycontacts.adapter.ContactsAdapter
 import edu.example.mycontacts.data.ContactRepository
 import edu.example.mycontacts.data.ContactsAppDatabase
 import edu.example.mycontacts.databinding.ActivityMainBinding
 import edu.example.mycontacts.model.Contact
 import edu.example.mycontacts.helper.ItemMoveCallback
 import edu.example.mycontacts.helper.OnContactClickListener
+import edu.example.mycontacts.helper.OnOrderChangedListener
 import edu.example.mycontacts.ui.dialogs.AddEditContactDialog
 import edu.example.mycontacts.ui.viewmodel.ContactViewModel
 import edu.example.mycontacts.ui.viewmodel.ContactViewModelFactory
@@ -50,7 +52,7 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
         val factory = ContactViewModelFactory(repository)
         viewModel = ViewModelProvider(this, factory)[ContactViewModel::class.java]
 
-        contactsAdapter = ContactsAdapter(mutableListOf(), this, this)
+        contactsAdapter = ContactsAdapter(this, this)
         setupRecyclerView()
 
         val callback = ItemMoveCallback(contactsAdapter)
@@ -59,7 +61,7 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
 
         lifecycleScope.launch {
             viewModel.contacts.collect { contacts ->
-                contactsAdapter.setContact(contacts.toMutableList())
+                contactsAdapter.submitList(contacts)
             }
         }
 
