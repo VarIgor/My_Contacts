@@ -1,6 +1,7 @@
 package edu.example.mycontacts
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.databinding.DataBindingUtil
@@ -130,7 +131,7 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
     }
 
     fun showAddEditDialog(isUpdate: Boolean, contact: Contact?, position: Int = -1) {
-        val dialog = AddEditContactDialog(this, isUpdate, contact)
+        val dialog = AddEditContactDialog(this, viewModel, isUpdate, contact)
         dialog.show(
             onSave = { firstName, lastName, email, phoneNumber ->
                 if (isUpdate && contact != null) {
