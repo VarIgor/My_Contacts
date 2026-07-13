@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import edu.example.mycontacts.data.ContactRepository
 import edu.example.mycontacts.model.Contact
+import edu.example.mycontacts.utils.ValidationUtils
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +35,54 @@ class ContactViewModel(
 
     init {
         loadContacts()
+    }
+
+    sealed class ValidationResult {
+        data class Success(
+            val firstName: String,
+            val lastName: String,
+            val email: String,
+            val phoneNumber: String
+        ) : ValidationResult()
+
+        data class Error(val message: String) : ValidationResult()
+    }
+
+    fun validateFirstName(firstName: String): Boolean {
+        return !firstName.isBlank()
+    }
+
+    fun validateLastName(lastName: String): Boolean {
+        return !lastName.isBlank()
+    }
+
+    fun validateEmail(email: String): Boolean {
+        return !email.isBlank() && ValidationUtils.isValidEmail(email)
+    }
+
+    fun validatePhone(phone: String): Boolean {
+        return !phone.isBlank() && ValidationUtils.isValidPhone(phone)
+    }
+
+    fun validateContact(
+        firstName: String,
+        lastName: String,
+        email: String,
+        phoneNumber: String
+    ): ValidationResult {
+        if (!validateFirstName(firstName)) {
+            return ValidationResult.Error("Введите имя")
+        }
+        if (!validateLastName(lastName)) {
+            return ValidationResult.Error("Введите фамилию")
+        }
+        if (!validateEmail(email)) {
+            return ValidationResult.Error("Введите корректный email")
+        }
+        if (!validatePhone(phoneNumber)) {
+            return ValidationResult.Error("Введите корректный номер телефона")
+        }
+        return ValidationResult.Success(firstName, lastName, email, phoneNumber)
     }
 
     fun loadContacts() {

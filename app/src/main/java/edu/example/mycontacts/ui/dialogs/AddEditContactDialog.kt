@@ -9,9 +9,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import edu.example.mycontacts.R
 import edu.example.mycontacts.model.Contact
+import edu.example.mycontacts.ui.viewmodel.ContactViewModel
 
 class AddEditContactDialog(
     private val context: Context,
+    private val viewModel: ContactViewModel,
     private val isUpdate: Boolean,
     private val contact: Contact?
 ) {
@@ -48,37 +50,49 @@ class AddEditContactDialog(
             .setNegativeButton("Cancel", null)
             .create()
 
-        dialog.show()
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val result = getInputValues()
-            if (validateInput(result)) {
-                dialog.dismiss()
-                onSave(
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val result = getInputValues()
+                val validation = viewModel.validateContact(
                     result.firstName,
                     result.lastName,
                     result.email,
                     result.phoneNumber
                 )
-            }
-        }
-
-        dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
-            if (isUpdate && hasChanges()) {
-                showConfirmationDialog(
-                    title = "Отменить изменение",
-                    message = "Вы уверены, что хотите отменить изменения? Несохранённые данные будут потеряны",
-                    onConfirm = {
+                when (validation) {
+                    is ContactViewModel.ValidationResult.Success -> {
                         dialog.dismiss()
-                        onCancel?.invoke()
-                    },
-                    onCancel = { }
-                )
-            } else {
-                dialog.dismiss()
-                onCancel?.invoke()
+                        onSave(
+                            result.firstName,
+                            result.lastName,
+                            result.email,
+                            result.phoneNumber
+                        )
+                    }
+                    is ContactViewModel.ValidationResult.Error -> {
+                        Toast.makeText(context, validation.message, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener {
+                if (isUpdate && hasChanges()) {
+                    showConfirmationDialog(
+                        title = "Отменить изменение",
+                        message = "Вы уверены, что хотите отменить изменения? Несохранённые данные будут потеряны",
+                        onConfirm = {
+                            dialog.dismiss()
+                            onCancel?.invoke()
+                        },
+                        onCancel = { }
+                    )
+                } else {
+                    dialog.dismiss()
+                    onCancel?.invoke()
+                }
             }
         }
+        dialog.show()
     }
 
     private fun setupViews(view: View) {
@@ -89,6 +103,9 @@ class AddEditContactDialog(
         lastNameEdit = view.findViewById<EditText>(R.id.lastNameEditText)
         emailEdit = view.findViewById<EditText>(R.id.emailEditText)
         phoneNumberEdit = view.findViewById<EditText>(R.id.phoneNumberEditText)
+
+        emailEdit.hint = "Email (example@mail.ru)"
+        phoneNumberEdit.hint = "Телефон (+7 999 123-45-67)"
     }
 
     private fun prefillFieldsIfUpdate() {
@@ -107,21 +124,6 @@ class AddEditContactDialog(
             email = emailEdit.text.toString(),
             phoneNumber = phoneNumberEdit.text.toString()
         )
-    }
-
-    private fun validateInput(input: InputResult): Boolean {
-        return when {
-            input.firstName.isBlank() -> showError("Введите имя")
-            input.lastName.isBlank() -> showError("Введите фамилию")
-            input.email.isBlank() -> showError("Введите email")
-            input.phoneNumber.isBlank() -> showError("Введите номер телефона")
-            else -> true
-        }
-    }
-
-    private fun showError(message: String): Boolean {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-        return false
     }
 
     private fun hasChanges(): Boolean {
