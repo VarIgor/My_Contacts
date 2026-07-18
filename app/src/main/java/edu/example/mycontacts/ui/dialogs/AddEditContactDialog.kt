@@ -7,6 +7,7 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import edu.example.mycontacts.R
 import edu.example.mycontacts.model.Contact
 import edu.example.mycontacts.ui.viewmodel.ContactViewModel
@@ -43,7 +44,7 @@ class AddEditContactDialog(
         setupViews(view)
         prefillFieldsIfUpdate()
 
-        val dialog = AlertDialog.Builder(context)
+        val dialog = MaterialAlertDialogBuilder(context)
             .setView(view)
             .setCancelable(false)
             .setPositiveButton(if (isUpdate) "Update" else "Save", null)

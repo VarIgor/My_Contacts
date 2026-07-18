@@ -1,8 +1,11 @@
 package edu.example.mycontacts
 
 import android.os.Bundle
-import android.widget.Toast
+import android.view.Menu
+import android.view.MenuItem
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.SearchView
 import androidx.databinding.DataBindingUtil
 import androidx.lifecycle.ViewModelProvider
@@ -79,7 +82,6 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
                 }
             }
         }
-
         setupSearchView()
     }
 
@@ -170,6 +172,54 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
 
     override fun onOrderChanged(contacts: List<Contact>) {
         viewModel.updateContactsOrder(contacts)
+    }
+
+    private fun applyTheme(mode: Int) {
+        getSharedPreferences("settings", MODE_PRIVATE)
+            .edit()
+            .putInt("night_mode", mode)
+            .apply()
+
+        AppCompatDelegate.setDefaultNightMode(mode)
+        MyApplication.currentNightMode = mode
+        recreate()
+    }
+
+    private fun showThemeDialog() {
+        val options = arrayOf("Системная", "Светлая", "Тёмная")
+        val current = when (MyApplication.currentNightMode) {
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM -> 0
+            AppCompatDelegate.MODE_NIGHT_NO -> 1
+            AppCompatDelegate.MODE_NIGHT_YES -> 2
+            else -> 0
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Выберите тему")
+            .setSingleChoiceItems(options, current) { _, which ->
+                val mode = when (which) {
+                    0 -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    1 -> AppCompatDelegate.MODE_NIGHT_NO
+                    else -> AppCompatDelegate.MODE_NIGHT_YES
+                }
+
+                applyTheme(mode)
+
+            }
+            .setNegativeButton("Отмена", null)
+            .show()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
+        menuInflater.inflate(R.menu.main_menu, menu)
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.action_theme -> showThemeDialog()
+        }
+        return super.onOptionsItemSelected(item)
     }
 
     inner class MainActivityButtonHandler() {
