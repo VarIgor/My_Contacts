@@ -3,13 +3,22 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <data>
-
+        <import type="android.view.View" />
         <variable
             name="contact"
             type="edu.example.mycontacts.model.Contact" />
+
+        <variable
+            name="clickListener"
+            type="edu.example.mycontacts.helper.OnContactClickListener" />
+
+        <variable
+            name="isExpanded"
+            type="Boolean" />
     </data>
 
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/contactCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="4dp"
@@ -21,6 +30,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:padding="12dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/contactContent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:onClick="@{() -> clickListener.onContactClick(contact)}"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintEnd_toStartOf="@+id/arrowButton">
 
             <!-- Avatar -->
             <TextView
@@ -85,6 +103,71 @@
                 android:textSize="12sp"
                 app:layout_constraintStart_toStartOf="@id/emailTextView"
                 app:layout_constraintTop_toBottomOf="@id/emailTextView" />
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <ImageButton
+                android:id="@+id/arrowButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:src="@{isExpanded ? @drawable/ic_arrow_forward : @drawable/ic_arrow_back}"
+                android:padding="8dp"
+                android:background="@null"
+                android:onClick="@{() -> clickListener.onToggleMenu(contact)}"
+                app:layout_constraintEnd_toStartOf="@id/menuLayout"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
+
+            <!-- Меню действий -->
+            <LinearLayout
+                android:id="@+id/menuLayout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:visibility="@{isExpanded ? View.VISIBLE : View.GONE}"
+                android:animateLayoutChanges="true"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent">
+
+                <ImageView
+                    android:id="@+id/callAction"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_call"
+                    android:padding="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> clickListener.onCallClick(contact)}"
+                    app:tint="?attr/colorPrimary" />
+
+                <ImageView
+                    android:id="@+id/smsAction"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_sms"
+                    android:padding="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> clickListener.onSmsClick(contact)}"
+                    app:tint="?attr/colorPrimary" />
+
+                <ImageView
+                    android:id="@+id/copyAction"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:src="@drawable/ic_copy"
+                    android:padding="10dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:onClick="@{() -> clickListener.onCopyClick(contact)}"
+                    app:tint="?attr/colorPrimary" />
+
+            </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </com.google.android.material.card.MaterialCardView>

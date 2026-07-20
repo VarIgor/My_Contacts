@@ -3,6 +3,7 @@ package edu.example.mycontacts.adapter
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.databinding.DataBindingUtil
+import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -19,7 +20,8 @@ class ContactsAdapter(
 ) : RecyclerView.Adapter<ContactsAdapter.ContactViewHolder>(),
     ItemTouchHelpersContract {
 
-    private val contacts = mutableListOf<Contact>()
+    private val differ = AsyncListDiffer(this, DiffUtilCallback())
+    private var expandedPosition = RecyclerView.NO_POSITION
 
     private var isDragging = false
     private var pendingList: List<Contact>? = null
@@ -33,13 +35,12 @@ class ContactsAdapter(
             pendingList = newList
             return
         }
-
         applyListUpdate(newList)
     }
 
-    override fun getItemId(position: Int): Long = contacts[position].id
+    override fun getItemId(position: Int): Long = differ.currentList[position].id
 
-    override fun getItemCount(): Int = contacts.size
+    override fun getItemCount(): Int = differ.currentList.size
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ContactViewHolder {
         val binding = DataBindingUtil.inflate<ContactListItemBinding>(
@@ -48,19 +49,13 @@ class ContactsAdapter(
             parent,
             false
         )
-        return ContactViewHolder(binding)
+        return ContactViewHolder(binding, clickListener)
     }
 
     override fun onBindViewHolder(holder: ContactViewHolder, position: Int) {
-        val contact = contacts[position]
-        holder.binding.contact = contact
-        holder.binding.executePendingBindings()
-
-        holder.itemView.setOnClickListener {
-            if (!isDragging) {
-                clickListener.onContactClick(contact)
-            }
-        }
+        val contact = differ.currentList[position]
+        val isExpanded = position == expandedPosition
+        holder.bind(contact, isExpanded)
     }
 
     override fun onRowMoved(fromPosition: Int, toPosition: Int) {
@@ -68,15 +63,15 @@ class ContactsAdapter(
 
         if (!isDragging) isDragging = true
 
-        val item = contacts.removeAt(fromPosition)
-        contacts.add(toPosition, item)
+        val item = differ.currentList.removeAt(fromPosition)
+        differ.currentList.add(toPosition, item)
         notifyItemMoved(fromPosition, toPosition)
     }
 
     override fun onDragFinished() {
         isDragging = false
 
-        val updated = contacts.mapIndexed { index, contact ->
+        val updated = differ.currentList.mapIndexed { index, contact ->
             contact.copy(displayOrder = index)
         }
 
@@ -91,22 +86,39 @@ class ContactsAdapter(
 
         when (direction) {
             ItemTouchHelper.LEFT -> {
-                val contact = contacts[position]
+                val contact = differ.currentList[position]
                 clickListener.onContactDelete(contact)
             }
+
             ItemTouchHelper.RIGHT -> {
-                val contact = contacts[position]
+                val contact = differ.currentList[position]
                 clickListener.onContactEdit(contact, position)
             }
         }
     }
 
-    private fun applyListUpdate(newList: List<Contact>) {
-        val diff = DiffUtil.calculateDiff(ContactListDiff(contacts, newList))
-        contacts.apply {
-            clear()
-            addAll(newList)
+    fun toggleMenu(contact: Contact) {
+        val position = differ.currentList.indexOf(contact)
+        if (position == -1) return
+
+        val previousPosition = expandedPosition
+        expandedPosition = if (expandedPosition == position) {
+            RecyclerView.NO_POSITION
+        } else {
+            position
         }
+
+        if (previousPosition != RecyclerView.NO_POSITION) {
+            notifyItemChanged(previousPosition)
+        }
+        if (expandedPosition != RecyclerView.NO_POSITION) {
+            notifyItemChanged(expandedPosition)
+        }
+    }
+
+    private fun applyListUpdate(newList: List<Contact>) {
+        val diff = DiffUtil.calculateDiff(ContactListDiff(differ.currentList, newList))
+        differ.submitList(newList)
         diff.dispatchUpdatesTo(this)
     }
 
@@ -116,6 +128,24 @@ class ContactsAdapter(
         applyListUpdate(list)
     }
 
-    class ContactViewHolder(val binding: ContactListItemBinding) :
-        RecyclerView.ViewHolder(binding.root)
+    class DiffUtilCallback : DiffUtil.ItemCallback<Contact>() {
+        override fun areItemsTheSame(oldItem: Contact, newItem: Contact): Boolean =
+            oldItem.id == newItem.id
+
+        override fun areContentsTheSame(oldItem: Contact, newItem: Contact): Boolean =
+            oldItem == newItem
+    }
+
+    class ContactViewHolder(
+        private val binding: ContactListItemBinding,
+        private val clickListener: OnContactClickListener
+    ) : RecyclerView.ViewHolder(binding.root){
+
+        fun bind(contact: Contact, isExpanded: Boolean) {
+            binding.contact = contact
+            binding.clickListener = clickListener
+            binding.isExpanded = isExpanded
+            binding.executePendingBindings()
+        }
+    }
 }
