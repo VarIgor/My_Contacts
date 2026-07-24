@@ -1,7 +1,14 @@
 package edu.example.mycontacts.adapter
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.Animation
+import android.view.animation.AnimationUtils
+import android.view.animation.DecelerateInterpolator
+import android.widget.ImageButton
+import android.widget.LinearLayout
 import androidx.databinding.DataBindingUtil
 import androidx.recyclerview.widget.AsyncListDiffer
 import androidx.recyclerview.widget.DiffUtil
@@ -139,13 +146,50 @@ class ContactsAdapter(
     class ContactViewHolder(
         private val binding: ContactListItemBinding,
         private val clickListener: OnContactClickListener
-    ) : RecyclerView.ViewHolder(binding.root){
+    ) : RecyclerView.ViewHolder(binding.root) {
+
+        private val menuLayout: LinearLayout = binding.root.findViewById(R.id.menuLayout)
+        private val arrowButton: ImageButton = binding.root.findViewById(R.id.arrowButton)
 
         fun bind(contact: Contact, isExpanded: Boolean) {
             binding.contact = contact
             binding.clickListener = clickListener
             binding.isExpanded = isExpanded
             binding.executePendingBindings()
+
+            menuLayout.clearAnimation()
+            arrowButton.clearAnimation()
+
+            animateMenu(isExpanded)
+        }
+
+        private fun animateMenu(isExpanded: Boolean) {
+            if (isExpanded) {
+                menuLayout.visibility = View.VISIBLE
+                val expandAnimation = AnimationUtils.loadAnimation(itemView.context, R.anim.expand_menu)
+                menuLayout.startAnimation(expandAnimation)
+                arrowButton.animate()
+                    .rotation(180f)
+                    .setDuration(400)
+                    .setInterpolator(DecelerateInterpolator())
+                    .start()
+            } else {
+                val collapseAnimation = AnimationUtils.loadAnimation(itemView.context, R.anim.collapse_menu)
+                collapseAnimation.setAnimationListener(object : Animation.AnimationListener {
+                    override fun onAnimationStart(animation: Animation) {}
+                    override fun onAnimationRepeat(animation: Animation) {}
+                    override fun onAnimationEnd(animation: Animation) {
+                        menuLayout.visibility = View.GONE
+                    }
+                })
+                menuLayout.startAnimation(collapseAnimation)
+                arrowButton
+                    .animate()
+                    .rotation(0f)
+                    .setDuration(300)
+                    .setInterpolator(AccelerateInterpolator())
+                    .start()
+            }
         }
     }
 }
