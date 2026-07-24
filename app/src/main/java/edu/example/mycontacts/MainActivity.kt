@@ -1,8 +1,15 @@
 package edu.example.mycontacts
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -37,6 +44,7 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
     private lateinit var viewModel: ContactViewModel
     private lateinit var recyclerView: RecyclerView
     private var undoSnackbar: Snackbar? = null
+    private var pendingCallContact: Contact? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -210,6 +218,84 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
             .show()
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == CALL_PERMISSION_REQUEST) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingCallContact?.let {
+                    makeCall(it.phoneNumber)
+                    pendingCallContact = null
+                }
+            } else {
+                Toast.makeText(this, "Разрешение на звонок не получено", Toast.LENGTH_SHORT).show()
+                pendingCallContact = null
+            }
+        }
+    }
+
+    override fun onSmsClick(contact: Contact) {
+        val phoneNumber = contact.phoneNumber
+        if (phoneNumber.isBlank()) {
+            Toast.makeText(this, "Номер телефона не указан", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("smsto:$phoneNumber")
+        }
+        startActivity(intent)
+    }
+
+    override fun onCallClick(contact: Contact) {
+        val phoneNumber = contact.phoneNumber
+        if (phoneNumber.isBlank()) {
+            Toast.makeText(this, "Номер телефона не указан", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        pendingCallContact = contact
+
+        if (checkSelfPermission(android.Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED) {
+            makeCall(phoneNumber)
+            pendingCallContact = null
+        } else {
+            requestPermissions(arrayOf(android.Manifest.permission.CALL_PHONE), CALL_PERMISSION_REQUEST)
+        }
+    }
+
+    private fun makeCall(phoneNumber: String) {
+        try {
+            val intent = Intent(Intent.ACTION_CALL).apply {
+                data = Uri.parse("tel:$phoneNumber")
+            }
+            startActivity(intent)
+        } catch (e: SecurityException) {
+            Toast.makeText(this, "Нет разрешения на звонок", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Не удалось совершить звонок", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onCopyClick(contact: Contact) {
+        val phoneNumber = contact.phoneNumber
+        if (phoneNumber.isBlank()) {
+            Toast.makeText(this, "Номер телефона не указан", Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("phone", phoneNumber))
+        Toast.makeText(this, "Номер скопирован", Toast.LENGTH_SHORT).show()
+    }
+
+    override fun onToggleMenu(contact: Contact) {
+        contactsAdapter.toggleMenu(contact)
+    }
+
     override fun onCreateOptionsMenu(menu: Menu?): Boolean {
         menuInflater.inflate(R.menu.main_menu, menu)
         return true
@@ -226,5 +312,9 @@ class MainActivity : AppCompatActivity(), OnContactClickListener, OnOrderChanged
         fun onButtonClick() {
             showAddEditDialog(false, null)
         }
+    }
+
+    companion object {
+        private const val CALL_PERMISSION_REQUEST = 1001
     }
 }

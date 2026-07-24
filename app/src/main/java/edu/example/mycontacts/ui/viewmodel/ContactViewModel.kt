@@ -76,10 +76,7 @@ class ContactViewModel(
         if (!validateLastName(lastName)) {
             return ValidationResult.Error("Введите фамилию")
         }
-        if (!validateEmail(email)) {
-            return ValidationResult.Error("Введите корректный email")
-        }
-        if (!validatePhone(phoneNumber)) {
+        if (phoneNumber.isBlank()){
             return ValidationResult.Error("Введите корректный номер телефона")
         }
         return ValidationResult.Success(firstName, lastName, email, phoneNumber)
